@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คำนวณเงินเดือนที่ต้องขอ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1a1a1a;
+  --ink-mid: #4b5563;
+  --ink-muted: #6b7280;
+  --ink-faint: #9ca3af;
+  --surface: #ffffff;
+  --surface-2: #f8f7f4;
+  --surface-3: #f0ede8;
+  --border: #e5e0d8;
+  --accent: #c8401a;
+  --green: #1a7a45;
+  --green-soft: #ecf7f1;
+  --red: #b91c1c;
+  --red-soft: #fef2f2;
+  --amber: #92600a;
+  --amber-soft: #fef9ee;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Sarabun', sans-serif;
+  --r: 10px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); background: var(--surface-2); color: var(--ink); min-height: 100vh; padding-bottom: 60px; }
+
+.header { background: var(--ink); padding: 26px 20px 20px; }
+.header h1 { color: #fff; font-size: 17px; font-weight: 600; margin-bottom: 2px; }
+.header p { color: #888; font-size: 12px; }
+
+.container { max-width: 640px; margin: 0 auto; padding: 18px 14px 0; }
+
+.sec-head { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.sec-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--ink); color: #fff;
+  font-size: 10px; font-weight: 700; font-family: var(--mono);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.sec-title { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-mid); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; margin-bottom: 14px; }
+
+.field-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.field-row:last-child { margin-bottom: 0; }
+.field { flex: 1; min-width: 120px; }
+.field.narrow { flex: 0 0 110px; }
+
+label {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 11px; font-weight: 600; color: var(--ink-muted);
+  letter-spacing: .04em; margin-bottom: 5px;
+}
+label .hint { font-size: 10px; font-weight: 400; color: var(--ink-faint); }
+
+.iw {
+  display: flex; border: 1.5px solid var(--border); border-radius: 7px;
+  background: var(--surface-2); overflow: hidden;
+  transition: border-color .15s, background .15s;
+}
+.iw:focus-within { border-color: var(--ink); background: #fff; }
+.iw input {
+  flex: 1; border: none; background: transparent;
+  padding: 9px 10px; font-size: 16px;
+  font-family: var(--mono); font-weight: 500; color: var(--ink); min-width: 0;
+  -moz-appearance: textfield;
+}
+.iw input::-webkit-outer-spin-button,
+.iw input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.iw input:focus { outline: none; }
+
+.step-btn { display: flex; flex-direction: column; border-left: 1px solid var(--border); flex-shrink: 0; }
+.step-btn button {
+  flex: 1; width: 28px; background: none; border: none; cursor: pointer;
+  color: var(--ink-faint); font-size: 12px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .1s, color .1s;
+}
+.step-btn button:first-child { border-bottom: 1px solid var(--border); }
+.step-btn button:hover { background: var(--surface-3); color: var(--ink); }
+.unit-tag {
+  display: flex; align-items: center; padding: 0 10px;
+  font-size: 11px; font-weight: 600; color: var(--ink-faint);
+  border-left: 1px solid var(--border); background: var(--surface-3);
+  white-space: nowrap; flex-shrink: 0;
+}
+
+.divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+/* SUMMARY */
+.sum-grid { display: grid; gap: 5px; }
+.sum-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--ink-muted); }
+.sum-row .val { font-family: var(--mono); font-size: 12px; color: var(--ink); font-weight: 500; }
+.sum-total {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-top: 10px; padding-top: 10px; border-top: 1.5px solid var(--ink);
+}
+.sum-total .label { font-size: 13px; font-weight: 700; }
+.sum-total .amount { font-family: var(--mono); font-size: 22px; font-weight: 500; }
+.sum-total .cur { font-size: 11px; color: var(--ink-muted); margin-left: 3px; }
+
+/* TRAVEL COMPARISON BOX */
+.travel-compare {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px;
+  align-items: center; margin-top: 6px;
+}
+.tc-box {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px; text-align: center;
+}
+.tc-box .tc-label { font-size: 10px; font-weight: 700; color: var(--ink-faint); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+.tc-box .tc-val { font-family: var(--mono); font-size: 17px; font-weight: 500; color: var(--ink); }
+.tc-box .tc-sub { font-size: 10px; color: var(--ink-faint); margin-top: 2px; }
+.tc-arrow { text-align: center; font-size: 16px; color: var(--ink-faint); }
+
+.tc-diff {
+  border-radius: 8px; padding: 10px 12px; text-align: center;
+  border: 1.5px solid;
+}
+.tc-diff.saving { background: var(--green-soft); border-color: #a7d4bb; }
+.tc-diff.extra  { background: var(--red-soft);   border-color: #f5b8b8; }
+.tc-diff.same   { background: var(--surface-3);  border-color: var(--border); }
+.tc-diff .tc-label { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+.tc-diff.saving .tc-label { color: var(--green); }
+.tc-diff.extra  .tc-label { color: var(--red); }
+.tc-diff.same   .tc-label { color: var(--ink-faint); }
+.tc-diff .tc-big { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+.tc-diff.saving .tc-big { color: var(--green); }
+.tc-diff.extra  .tc-big { color: var(--red); }
+.tc-diff.same   .tc-big { color: var(--ink-muted); }
+.tc-diff .tc-sub { font-size: 10px; margin-top: 2px; }
+.tc-diff.saving .tc-sub { color: #3d9962; }
+.tc-diff.extra  .tc-sub { color: #c44; }
+.tc-diff.same   .tc-sub { color: var(--ink-faint); }
+
+/* SCENARIO TABLE */
+.tbl-wrap { overflow-x: auto; margin: 0 -2px; }
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: var(--surface-3); }
+th {
+  font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--ink-muted); padding: 8px 8px; white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+th:nth-child(n+2) { text-align: center; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--surface-2); }
+td { padding: 10px 8px; vertical-align: middle; }
+
+.ti {
+  display: flex; border: 1.5px solid var(--border); border-radius: 6px;
+  background: var(--surface-2); overflow: hidden; margin: 0 auto; width: fit-content;
+  transition: border-color .15s, background .15s;
+}
+.ti:focus-within { border-color: var(--ink); background: #fff; }
+.ti input {
+  width: 52px; border: none; background: transparent;
+  padding: 6px 7px; font-size: 14px; font-family: var(--mono); font-weight: 500;
+  color: var(--ink); text-align: center; -moz-appearance: textfield;
+}
+.ti input::-webkit-outer-spin-button,
+.ti input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.ti input:focus { outline: none; }
+.ti .ts-btn { display: flex; flex-direction: column; border-left: 1px solid var(--border); flex-shrink: 0; }
+.ti .ts-btn button {
+  flex: 1; width: 22px; background: none; border: none; cursor: pointer;
+  color: var(--ink-faint); font-size: 10px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .1s, color .1s;
+}
+.ti .ts-btn button:first-child { border-bottom: 1px solid var(--border); }
+.ti .ts-btn button:hover { background: var(--surface-3); color: var(--ink); }
+
+.res-num { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--green); text-align: center; }
+.res-sub { font-size: 10px; color: var(--ink-faint); text-align: center; margin-top: 2px; }
+.res-badge {
+  display: inline-block; font-size: 10px; font-weight: 700;
+  padding: 2px 7px; border-radius: 20px; font-family: var(--mono); letter-spacing: .03em;
+}
+.bg-green { background: var(--green-soft); color: var(--green); }
+.bg-amber { background: var(--amber-soft); color: var(--amber); }
+.bg-red   { background: var(--red-soft);   color: var(--red); }
+
+.row-n {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--surface-3); font-size: 10px; font-weight: 700;
+  color: var(--ink-muted); font-family: var(--mono);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.del-btn {
+  background: none; border: none; cursor: pointer; color: var(--ink-faint);
+  padding: 4px; border-radius: 4px; display: flex; align-items: center;
+  transition: color .12s;
+}
+.del-btn:hover { color: var(--accent); }
+.add-btn {
+  width: 100%; margin-top: 10px;
+  display: flex; align-items: center; gap: 6px;
+  background: none; border: 1.5px dashed var(--border);
+  border-radius: 8px; padding: 9px 14px;
+  font-size: 12px; font-weight: 600; color: var(--ink-muted);
+  font-family: var(--sans); cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.add-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+.note-tag {
+  font-size: 10px; color: var(--ink-faint);
+  margin-top: 4px; padding-left: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🧮 คำนวณเงินเดือนที่ต้องขอ</h1>
+  <p>เงินเดือน + โบนัส เท่านั้น — ค่าเดินทางแยกเปรียบเทียบต่างหาก</p>
+</div>
+
+<div class="container">
+
+  <!-- SECTION 1 -->
+  <div class="sec-head">
+    <span class="sec-num">1</span>
+    <span class="sec-title">งานปัจจุบัน</span>
+  </div>
+  <div class="card">
+    <div class="field-row">
+      <div class="field">
+        <label>เงินเดือน <span class="hint">฿/เดือน</span></label>
+        <div class="iw">
+          <input type="number" id="cur_salary" value="34000" step="500" oninput="calc()">
+          <div class="step-btn">
+            <button onclick="step('cur_salary',500)">▲</button>
+            <button onclick="step('cur_salary',-500)">▼</button>
+          </div>
+          <div class="unit-tag">฿</div>
+        </div>
+      </div>
+      <div class="field narrow">
+        <label>โบนัส <span class="hint">เดือน/ปี</span></label>
+        <div class="iw">
+          <input type="number" id="cur_bonus" value="4" step="0.5" oninput="calc()">
+          <div class="step-btn">
+            <button onclick="step('cur_bonus',0.5)">▲</button>
+            <button onclick="step('cur_bonus',-0.5)">▼</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="sum-grid" id="summary_box"></div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="sec-head">
+    <span class="sec-num">2</span>
+    <span class="sec-title">เปรียบเทียบค่าเดินทาง</span>
+  </div>
+  <div class="card">
+    <div class="field-row">
+      <div class="field">
+        <label>ค่าเดินทางปัจจุบัน <span class="hint">฿/วัน</span></label>
+        <div class="iw">
+          <input type="number" id="cur_travel_day" value="120" step="10" oninput="calc()">
+          <div class="step-btn">
+            <button onclick="step('cur_travel_day',10)">▲</button>
+            <button onclick="step('cur_travel_day',-10)">▼</button>
+          </div>
+          <div class="unit-tag">฿/วัน</div>
+        </div>
+      </div>
+      <div class="field narrow">
+        <label>วันทำงาน <span class="hint">วัน/เดือน</span></label>
+        <div class="iw">
+          <input type="number" id="cur_work_days" value="22" step="1" oninput="calc()">
+          <div class="step-btn">
+            <button onclick="step('cur_work_days',1)">▲</button>
+            <button onclick="step('cur_work_days',-1)">▼</button>
+          </div>
+          <div class="unit-tag">วัน</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row" style="margin-top:8px">
+      <div class="field">
+        <label>ค่าเดินทางที่ใหม่ <span class="hint">฿/วัน</span></label>
+        <div class="iw">
+          <input type="number" id="new_travel_day" value="0" step="10" oninput="calc()">
+          <div class="step-btn">
+            <button onclick="step('new_travel_day',10)">▲</button>
+            <button onclick="step('new_travel_day',-10)">▼</button>
+          </div>
+          <div class="unit-tag">฿/วัน</div>
+        </div>
+      </div>
+      <div class="field narrow">
+        <label>วันทำงาน <span class="hint">วัน/เดือน</span></label>
+        <div class="iw">
+          <input type="number" id="new_work_days" value="22" step="1" oninput="calc()">
+          <div class="step-btn">
+            <button onclick="step('new_work_days',1)">▲</button>
+            <button onclick="step('new_work_days',-1)">▼</button>
+          </div>
+          <div class="unit-tag">วัน</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div id="travel_compare"></div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="sec-head">
+    <span class="sec-num">3</span>
+    <span class="sec-title">สถานการณ์ต่อรอง</span>
+  </div>
+  <div class="card">
+    <p class="note-tag">* คำนวณจากเงินเดือน + โบนัสเท่านั้น ไม่รวมค่าเดินทาง</p>
+    <div class="tbl-wrap" style="margin-top:10px">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>โบนัส (เดือน)</th>
+            <th>อยากได้เพิ่ม</th>
+            <th>เงินเดือนที่ต้องขอ</th>
+            <th>รายได้รวม/ปี</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="scenario_body"></tbody>
+      </table>
+    </div>
+    <button class="add-btn" onclick="addRow()">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      เพิ่มสถานการณ์
+    </button>
+  </div>
+
+</div>
+
+<script>
+let rows = [
+  { bonus: 1,   pct: 10 },
+  { bonus: 1.5, pct: 20 },
+  { bonus: 2,   pct: 30 },
+];
+
+function v(id) { return Math.max(0, +document.getElementById(id).value || 0); }
+function vMin(id, min) { return Math.max(min, +document.getElementById(id).value || min); }
+
+function step(id, delta) {
+  const el = document.getElementById(id);
+  el.value = Math.max(0, (+el.value || 0) + delta);
+  calc();
+}
+
+function fmt(n) {
+  if (!isFinite(n) || isNaN(n)) return '—';
+  return Math.round(n).toLocaleString('th-TH');
+}
+
+function calc() {
+  const s  = v('cur_salary');
+  const b  = v('cur_bonus');
+  const ctd = v('cur_travel_day');
+  const cwd = vMin('cur_work_days', 1);
+  const ntd = v('new_travel_day');
+  const nwd = vMin('new_work_days', 1);
+
+  // รายได้ = เงินเดือน + โบนัส เท่านั้น (ไม่รวมค่าเดินทาง)
+  const curIncome = s * 12 + s * b;
+
+  // Summary
+  document.getElementById('summary_box').innerHTML = `
+    <div class="sum-row"><span>เงินเดือน × 12 เดือน</span><span class="val">${fmt(s * 12)} บาท</span></div>
+    <div class="sum-row"><span>โบนัส (${fmt(s)} × ${b} เดือน)</span><span class="val">${fmt(s * b)} บาท</span></div>
+    <div class="sum-total">
+      <span class="label">รายได้รวมต่อปี</span>
+      <span><span class="amount">${fmt(curIncome)}</span><span class="cur">฿/ปี</span></span>
+    </div>
+  `;
+
+  // Travel compare
+  const curTravelMonth = ctd * cwd;
+  const newTravelMonth = ntd * nwd;
+  const diff = newTravelMonth - curTravelMonth;
+  const absDiff = Math.abs(diff);
+
+  let diffCls, diffLabel, diffSign, diffSub;
+  if (diff < 0) {
+    diffCls = 'saving';
+    diffLabel = 'ประหยัดค่าเดินทาง';
+    diffSign = '−';
+    diffSub = 'บาท/เดือน (ลดลง)';
+  } else if (diff > 0) {
+    diffCls = 'extra';
+    diffLabel = 'ค่าเดินทางเพิ่มขึ้น';
+    diffSign = '+';
+    diffSub = 'บาท/เดือน (เพิ่มขึ้น)';
+  } else {
+    diffCls = 'same';
+    diffLabel = 'ค่าเดินทางเท่าเดิม';
+    diffSign = '';
+    diffSub = 'บาท/เดือน';
+  }
+
+  document.getElementById('travel_compare').innerHTML = `
+    <div class="travel-compare">
+      <div class="tc-box">
+        <div class="tc-label">ปัจจุบัน</div>
+        <div class="tc-val">${fmt(curTravelMonth)}</div>
+        <div class="tc-sub">${ctd} ฿ × ${cwd} วัน</div>
+      </div>
+      <div class="tc-arrow">→</div>
+      <div class="tc-box">
+        <div class="tc-label">ที่ใหม่</div>
+        <div class="tc-val">${fmt(newTravelMonth)}</div>
+        <div class="tc-sub">${ntd} ฿ × ${nwd} วัน</div>
+      </div>
+    </div>
+    <div class="tc-diff ${diffCls}" style="margin-top:10px">
+      <div class="tc-label">${diffLabel}</div>
+      <div class="tc-big">${diffSign}${fmt(absDiff)} บาท/เดือน</div>
+      <div class="tc-sub">${diff !== 0 ? `(${fmt(absDiff * 12)} บาท/ปี)` : 'ไม่มีผลต่างค่าเดินทาง'}</div>
+    </div>
+  `;
+
+  renderRows(curIncome);
+}
+
+function renderRows(curIncome) {
+  const tbody = document.getElementById('scenario_body');
+  tbody.innerHTML = '';
+
+  rows.forEach((row, i) => {
+    const target    = curIncome * (1 + row.pct / 100);
+    const salNeeded = target / (12 + row.bonus);
+    const salRound  = Math.round(salNeeded);
+    const actual    = salRound * (12 + row.bonus);
+    const diffPct   = (actual - curIncome) / curIncome * 100;
+    const valid     = salNeeded > 0;
+
+    const badgeCls = diffPct >= 15 ? 'bg-green' : diffPct >= 0 ? 'bg-amber' : 'bg-red';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="row-n">${i + 1}</span></td>
+      <td>
+        <div class="ti">
+          <input type="number" value="${row.bonus}" step="0.5" min="0"
+            oninput="rows[${i}].bonus=+this.value; recalc()">
+          <div class="ts-btn">
+            <button onclick="stepRow(${i},'bonus',0.5)">▲</button>
+            <button onclick="stepRow(${i},'bonus',-0.5)">▼</button>
+          </div>
+        </div>
+      </td>
+      <td>
+        <div class="ti">
+          <input type="number" value="${row.pct}" step="5" min="0"
+            oninput="rows[${i}].pct=+this.value; recalc()">
+          <div class="ts-btn">
+            <button onclick="stepRow(${i},'pct',5)">▲</button>
+            <button onclick="stepRow(${i},'pct',-5)">▼</button>
+          </div>
+        </div>
+        <div class="res-sub">%</div>
+      </td>
+      <td>
+        ${valid
+          ? `<div class="res-num">${fmt(salNeeded)} ฿</div>
+             <div class="res-sub">${fmt(salNeeded)} × ${12 + row.bonus} เดือน</div>`
+          : `<div class="res-num" style="color:var(--accent)">—</div>`}
+      </td>
+      <td>
+        ${valid
+          ? `<div style="text-align:center">
+               <span class="res-badge ${badgeCls}">${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}%</span>
+             </div>
+             <div class="res-sub">${fmt(actual)} ฿/ปี</div>`
+          : `<div class="res-sub" style="text-align:center">—</div>`}
+      </td>
+      <td>
+        ${rows.length > 1
+          ? `<button class="del-btn" onclick="delRow(${i})">
+               <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                 <path d="M2 2l9 9M11 2l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+               </svg>
+             </button>`
+          : ''}
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function recalc() {
+  const s = v('cur_salary');
+  const b = v('cur_bonus');
+  renderRows(s * 12 + s * b);
+}
+
+function stepRow(i, key, delta) {
+  rows[i][key] = Math.max(0, (rows[i][key] || 0) + delta);
+  recalc();
+}
+
+function addRow() { rows.push({ bonus: 2, pct: 15 }); recalc(); }
+function delRow(i) { rows.splice(i, 1); recalc(); }
+
+calc();
+</script>
+</body>
+</html>
